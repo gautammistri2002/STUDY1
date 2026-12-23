@@ -1,0 +1,4 @@
+To make Java act as a backend server that responds to web browsers or mobile apps, developers use Spring Boot. It includes a built-in Tomcat server automatically.
+
+
+Start with a simple Java backend example using Spring Boot, which turns your computer into a live server in just a few lines of code.
