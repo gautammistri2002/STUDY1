@@ -16,14 +16,15 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
+
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Core authentication service handling:
- *  - User login (BCrypt password verification)
- *  - OTP generation & in-memory storage
- *  - User registration with OTP verification
- *  - Password reset with OTP verification
+ * - User login (BCrypt password verification)
+ * - OTP generation & in-memory storage
+ * - User registration with OTP verification
+ * - Password reset with OTP verification
  *
  * OTPs are stored in-memory (ConcurrentHashMap) for simplicity.
  * In production, use Redis or persist to the password_reset_token table.
@@ -35,6 +36,7 @@ public class AuthService {
 
     private final UserRepository userRepository;
     private final PasswordResetTokenRepository tokenRepository;
+    private final EmailService emailService;
     private final BCryptPasswordEncoder passwordEncoder = new BCryptPasswordEncoder();
 
     @Value("${app.otp.expiry-minutes:5}")
@@ -47,9 +49,13 @@ public class AuthService {
      */
     private final ConcurrentHashMap<String, OtpData> otpStore = new ConcurrentHashMap<>();
 
-    public AuthService(UserRepository userRepository, PasswordResetTokenRepository tokenRepository) {
+
+    public AuthService(UserRepository userRepository,
+            PasswordResetTokenRepository tokenRepository,
+            EmailService emailService) {
         this.userRepository = userRepository;
         this.tokenRepository = tokenRepository;
+        this.emailService = emailService;
     }
 
     // ========================================
@@ -124,18 +130,21 @@ public class AuthService {
         token.setExpiresAt(LocalDateTime.now().plusMinutes(otpExpiryMinutes));
         tokenRepository.save(token);
 
-        // Log OTP to console (development mode - no real email sending)
-        log.info("╔══════════════════════════════════════════╗");
-        log.info("║  OTP for {} : {}                        ", email, otp);
-        log.info("║  Purpose: {}                             ", purpose);
-        log.info("║  Expires in: {} minutes                  ", otpExpiryMinutes);
-        log.info("╚══════════════════════════════════════════╝");
+        // Send real OTP email via SMTP (never return OTP to the frontend website)
+        try {
+            emailService.sendOtpEmail(email, otp, purpose);
+        } catch (IllegalStateException configEx) {
+            otpStore.remove(key);
+            log.error("SMTP not configured: {}", configEx.getMessage());
+            return ApiResponse.error(
+                    "Email service is not configured. Please set Gmail/SMTP credentials in application.properties.");
+        } catch (Exception mailEx) {
+            otpStore.remove(key);
+            log.error("Failed to send OTP email to {}: {}", email, mailEx.getMessage());
+            return ApiResponse.error("Failed to send OTP email. Please verify your email address and SMTP settings.");
+        }
 
-        // Return OTP in response for development/testing (remove in production!)
-        Map<String, Object> data = new HashMap<>();
-        data.put("debugOtp", otp);
-
-        return ApiResponse.ok("OTP sent successfully to " + email, data);
+        return ApiResponse.ok("Verification OTP sent to " + email + ". Please check your inbox (and spam folder).");
     }
 
     // ========================================
@@ -261,7 +270,8 @@ public class AuthService {
 
     /**
      * Builds a safe user data map (no password hash) to return to the frontend.
-     * This matches the structure expected by localStorage.setItem("electromart_user", ...).
+     * This matches the structure expected by
+     * localStorage.setItem("electromart_user", ...).
      */
     private Map<String, Object> buildUserData(User user) {
         Map<String, Object> data = new HashMap<>();
