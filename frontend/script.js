@@ -971,7 +971,7 @@ function checkout(buyNowProductId = null) {
 
     const itemsSummaryHtml = activeCheckoutItems.map(item => `
         <div style="display:flex; justify-content:space-between; font-size:13px; color:#334155; padding:4px 0;">
-            <span>${escapeHtml(item.productName)} Ãƒ\u2014 ${item.quantity}</span>
+            <span>${escapeHtml(item.productName)} \u00D7 ${item.quantity}</span>
             <b>\u20B9${item.subtotal.toLocaleString("en-IN")}</b>
         </div>
     `).join("");
@@ -1543,7 +1543,7 @@ async function showMyOrders(activeTab = "mine") {
         const dateStr = order.createdAt ? new Date(order.createdAt).toLocaleString() : "Just now";
         const itemsHtml = (order.items || []).map(item => `
             <div style="display:flex; justify-content:space-between; font-size:13px; color:#334155; padding:4px 0;">
-                <span>${escapeHtml(item.productName)} <span style="color:#64748b;">Ãƒ\u2014 ${item.quantity}</span></span>
+                <span>${escapeHtml(item.productName)} <span style="color:#64748b;">\u00D7 ${item.quantity}</span></span>
                 <b>\u20B9${Number(item.subtotal || (item.unitPrice * item.quantity)).toLocaleString("en-IN")}</b>
             </div>
         `).join("");
@@ -1806,8 +1806,8 @@ async function sendRegistrationOTP() {
         const result = await response.json();
 
         if (response.ok && result.success) {
-            showToast("OTP sent successfully to " + email);
-            openOtpModal(name, email, password, result.data?.debugOtp);
+            showToast("Verification OTP sent to your email: " + email);
+            openOtpModal(name, email, password, null);
         } else {
             showToast(result.message || "Failed to send OTP.");
             submitBtn.disabled = false;
@@ -2043,8 +2043,8 @@ async function sendForgotOtp() {
         const result = await response.json();
 
         if (response.ok && result.success) {
-            showToast("Reset OTP sent to " + email);
-            openResetPasswordModal(email, result.data?.debugOtp);
+            showToast("Reset OTP sent to your email: " + email);
+            openResetPasswordModal(email, null);
         } else {
             showToast(result.message || "Email not registered.");
             submitBtn.disabled = false;
@@ -2595,7 +2595,7 @@ function submitExchangeOffer() {
         const list = JSON.parse(localStorage.getItem("electromart_exchange_requests") || "[]");
         list.unshift({ exchangeId, mobile, email, mode, estimatedValue: est, photoName: photoEl.files[0].name, createdAt: new Date().toISOString() });
         localStorage.setItem("electromart_exchange_requests", JSON.stringify(list));
-    } catch (e) {}
+    } catch (e) { }
 
     resEl.innerHTML = `
         <div style="background:#ecfdf5; border:1px solid #a7f3d0; border-radius:12px; padding:14px; font-size:13px; color:#065f46; line-height:1.6;">
@@ -3425,7 +3425,7 @@ async function submitTrackOrder() {
 
     const itemsHtml = (matchedOrder.items || []).map(item => `
         <div style="display:flex; justify-content:space-between; font-size:13px; color:#334155; padding:5px 0; border-bottom:1px dashed #e2e8f0;">
-            <span><b>${escapeHtml(item.productName)}</b>${item.brand ? ` (${escapeHtml(item.brand)})` : ""} Ãƒ\u2014 ${item.quantity}</span>
+            <span><b>${escapeHtml(item.productName)}</b>${item.brand ? ` (${escapeHtml(item.brand)})` : ""} \u00D7 ${item.quantity}</span>
             <b>\u20B9${Number(item.subtotal || (item.unitPrice * item.quantity)).toLocaleString("en-IN")}</b>
         </div>
     `).join("");
